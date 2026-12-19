@@ -1,1 +1,5 @@
-# Docs
+DOCS/
+├── package.json
+├── server.js
+└── public/
+    └── index.html
