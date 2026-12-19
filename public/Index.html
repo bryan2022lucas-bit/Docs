@@ -1,0 +1,205 @@
+
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>DOCS | Painel de Consultas</title>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: #080d18;
+      color: #e9edf5;
+      font-family: Arial, sans-serif;
+    }
+    header {
+      padding: 22px;
+      background: #101a2b;
+      border-bottom: 1px solid #a88948;
+    }
+    header h1 { margin: 0; color: #d5b66c; letter-spacing: 3px; }
+    header p { color: #9daac0; margin-bottom: 0; }
+    main { max-width: 950px; margin: auto; padding: 20px; }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+      gap: 15px;
+    }
+    .card {
+      background: #111c2e;
+      border: 1px solid #263650;
+      border-radius: 12px;
+      padding: 18px;
+    }
+    h2 { color: #d5b66c; font-size: 18px; }
+    input {
+      width: 100%;
+      padding: 12px;
+      margin: 8px 0;
+      border: 1px solid #35445c;
+      border-radius: 7px;
+      background: #091321;
+      color: white;
+    }
+    button {
+      width: 100%;
+      padding: 12px;
+      background: #b49350;
+      color: #101522;
+      border: 0;
+      border-radius: 7px;
+      font-weight: bold;
+      cursor: pointer;
+    }
+    button:disabled { opacity: .6; }
+    pre {
+      white-space: pre-wrap;
+      overflow-wrap: anywhere;
+      color: #c8d5e8;
+      font-size: 12px;
+      background: #091321;
+      padding: 12px;
+      border-radius: 7px;
+      max-height: 280px;
+      overflow: auto;
+    }
+    .notice { color: #9daac0; font-size: 13px; }
+    footer { text-align: center; padding: 25px; color: #77859b; }
+  </style>
+</head>
+<body>
+<header>
+  <h1>DOCS</h1>
+  <p>Painel de consultas e informações públicas</p>
+</header>
+
+<main>
+  <div class="grid">
+
+    <section class="card">
+      <h2>Consulta de CEP</h2>
+      <input id="cep" placeholder="Digite o CEP" maxlength="9">
+      <button onclick="consultarCEP()">Consultar CEP</button>
+      <pre id="resultadoCEP">Aguardando consulta...</pre>
+    </section>
+
+    <section class="card">
+      <h2>Consulta de CNPJ</h2>
+      <input id="cnpj" placeholder="Digite o CNPJ" maxlength="18">
+      <button onclick="consultarCNPJ()">Consultar CNPJ</button>
+      <pre id="resultadoCNPJ">Aguardando consulta...</pre>
+    </section>
+
+    <section class="card">
+      <h2>Consulta de processos</h2>
+      <input id="processo" placeholder="Número do processo">
+      <button onclick="consultarProcesso()">Consultar processo</button>
+      <pre id="resultadoProcesso">Aguardando consulta...</pre>
+      <p class="notice">Consulta sujeita à disponibilidade da API pública do CNJ.</p>
+    </section>
+
+    <section class="card">
+      <h2>Validação de e-mail</h2>
+      <input id="email" type="email" placeholder="Digite um e-mail">
+      <button onclick="validarEmail()">Validar e-mail</button>
+      <pre id="resultadoEmail">Aguardando validação...</pre>
+      <p class="notice">Verifica apenas o formato, não identifica o titular.</p>
+    </section>
+
+    <section class="card">
+      <h2>Consulta de CPF</h2>
+      <p class="notice">A consulta cadastral depende de um provedor autorizado e de uma finalidade legítima.</p>
+      <pre>Integração ainda não configurada.</pre>
+    </section>
+
+    <section class="card">
+      <h2>Dados do município</h2>
+      <p class="notice">Use a consulta de CEP para identificar o município. Dados populacionais agregados podem ser consultados no IBGE.</p>
+      <a href="https://www.ibge.gov.br/" target="_blank" rel="noopener" style="color:#d5b66c">Acessar IBGE</a>
+    </section>
+
+  </div>
+</main>
+
+<footer>DOCS © 2026 — Informações públicas</footer>
+
+<script>
+async function requisicao(url, opcoes = {}) {
+  const resposta = await fetch(url, opcoes);
+  const dados = await resposta.json();
+  if (!resposta.ok) {
+    throw new Error(dados.erro || dados.message || "Erro na consulta.");
+  }
+  return dados;
+}
+
+function mostrar(id, dados) {
+  document.getElementById(id).textContent =
+    typeof dados === "string" ? dados : JSON.stringify(dados, null, 2);
+}
+
+async function consultarCEP() {
+  const cep = document.getElementById("cep").value.replace(/\D/g, "");
+  if (cep.length !== 8) return mostrar("resultadoCEP", "Digite um CEP válido.");
+
+  mostrar("resultadoCEP", "Consultando...");
+  try {
+    const dados = await requisicao("/api/cep/" + cep);
+    mostrar("resultadoCEP", dados);
+  } catch (erro) {
+    mostrar("resultadoCEP", erro.message);
+  }
+}
+
+async function consultarCNPJ() {
+  const cnpj = document.getElementById("cnpj").value.replace(/\D/g, "");
+  if (cnpj.length !== 14) return mostrar("resultadoCNPJ", "Digite um CNPJ válido.");
+
+  mostrar("resultadoCNPJ", "Consultando...");
+  try {
+    const dados = await requisicao("/api/cnpj/" + cnpj);
+    mostrar("resultadoCNPJ", dados);
+  } catch (erro) {
+    mostrar("resultadoCNPJ", erro.message);
+  }
+}
+
+async function consultarProcesso() {
+  const termo = document.getElementById("processo").value.trim();
+  if (!termo) return mostrar("resultadoProcesso", "Digite o número do processo.");
+
+  mostrar("resultadoProcesso", "Consultando...");
+  try {
+    const dados = await requisicao("/api/processos", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ termo })
+    });
+    mostrar("resultadoProcesso", dados);
+  } catch (erro) {
+    mostrar("resultadoProcesso", erro.message);
+  }
+}
+
+async function validarEmail() {
+  const email = document.getElementById("email").value.trim();
+  if (!email) return mostrar("resultadoEmail", "Digite um e-mail.");
+
+  mostrar("resultadoEmail", "Validando...");
+  try {
+    const dados = await requisicao("/api/email", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ email })
+    });
+    mostrar("resultadoEmail",
+      dados.emailValido ? "Formato de e-mail válido." : "Formato de e-mail inválido."
+    );
+  } catch (erro) {
+    mostrar("resultadoEmail", erro.message);
+  }
+}
+</script>
+</body>
+</html>
